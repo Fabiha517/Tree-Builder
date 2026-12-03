@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://YOUR-RAILWAY-DOMAIN/api/:path*"
+      "destination": "https://tree-builder.ethiodeploy.app/api/:path*"
     }
   ]
 }
