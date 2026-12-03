@@ -3,7 +3,7 @@
 	import TreeArt from '../components/TreeArt.jsx';
 	import STR from '../strings.js';
 
-	const ROW1 = [['parent', 'aFa'], ['parent', 'aMo'], ['heart', 'aPa'], ['child', 'aCh'], ['users', 'aSi'], ['link', 'cLink']];
+	const ROW1 = [['parent', 'aParents'], ['heart', 'aPa'], ['child', 'aCh'], ['users', 'aSi'], ['link', 'cLink']];
 	const ROW2 = [['heart', 'cMarr'], ['users', 'cHalf'], ['parent', 'cUnk'], ['tidy', 'cAuto'], ['target', 'cDrag'], ['undo', 'cUndo'], ['check', 'cSaved']];
 	const FACTS = [['users', 'f1'], ['tidy', 'f2'], ['check', 'f3']];
 

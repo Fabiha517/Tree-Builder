@@ -19,8 +19,16 @@ const P = {
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
   back: <path d="M15 5l-7 7 7 7" />,
-    download: <><path d="M12 4v11m0 0l-4-4m4 4l4-4" /><path d="M5 19h14" /></>,
+  download: <><path d="M12 4v11m0 0l-4-4m4 4l4-4" /><path d="M5 19h14" /></>,
   lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
+  chevLeft: <path d="M15 6l-6 6 6 6" />,
+  chevRight: <path d="M9 6l6 6-6 6" />,
+  zoomIn: <><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.35-4.35M11 8v6M8 11h6" /></>,
+  zoomOut: <><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.35-4.35M8 11h6" /></>,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5" /></>,
+  book: <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z" /><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /></>,
+  image: <><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="10" r="1.5" /><path d="M21 15l-5-5L5 19" /></>,
+  upload: <><path d="M12 15V4m0 0l-4 4m4-4l4 4" /><path d="M5 19h14" /></>,
 };
 
 export default function Icon({ name, size = 20 }) {

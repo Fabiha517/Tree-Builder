@@ -3,7 +3,7 @@
 // Parents are centered over their children. A married-in person's own family becomes a separate
 // branch placed right next to the family they married into.
 // Spacing the user chose by dragging is remembered by "Tidy layout" (p.gx per person, S.rowGap per row).
-export const CW = 150, CH = 64, PG = 26, UG = 44, GY = 190, PAD = 60;
+export const CW = 124, CH = 114, PG = 24, UG = 38, GY = 210, PAD = 60;
 
 export function layout(S) {
   const ids = Object.keys(S.people);

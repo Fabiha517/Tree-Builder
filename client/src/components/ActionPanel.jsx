@@ -1,10 +1,10 @@
 import Button from './Button.jsx';
 import Icon from './Icon.jsx';
-import { parents, mates, nm, years, hasPlaceholderParent, coParentCandidates, connectionsOf } from '../lib/treeOps.js';
+import { parents, mates, nm, years, coParentCandidates, connectionsOf } from '../lib/treeOps.js';
 import { avatarClass } from '../lib/avatar.js';
 import STR from '../strings.js';
 
-const ICONS = { fa: 'parent', mo: 'parent', pa: 'heart', ch: 'child', si: 'users', dc: 'unlink', rm: 'trash' };
+const ICONS = { parents: 'parent', pa: 'heart', ch: 'child', si: 'users', dc: 'unlink', rm: 'trash' };
 const iconFor = (a) => (a.startsWith('link:') ? 'link' : a.startsWith('ch:') ? 'child' : ICONS[a] || 'plus');
 
 function Act({ a, label, hl, onAction }) {
@@ -24,20 +24,18 @@ export default function ActionPanel({ tree, selectedId, onAction }) {
   }
 
   const ps = parents(tree, selectedId).map((a) => tree.people[a]).filter(Boolean);
-  const canParent = ps.length < 2 && !hasPlaceholderParent(tree, selectedId);
   const add = [];
   const manage = [];
 
   if (!x.ph) {
     coParentCandidates(tree, selectedId).forEach((id) =>
-      add.push(['link:' + id, STR.linkParent(nm(tree.people[id]) || STR.noname), true]));
-    if (canParent && !ps.some((q) => q.g === 'm')) add.push(['fa', STR.aFa]);
-    if (canParent && !ps.some((q) => q.g === 'f')) add.push(['mo', STR.aMo]);
+      add.push(['link:' + id, STR.linkParent(nm(tree.people[id], tree) || STR.noname), true]));
+    if (ps.length < 2) add.push(['parents', STR.aParents]);
     add.push(['pa', STR.aPa]);
 
     const partners = mates(tree, selectedId).filter((m) => tree.people[m] && !tree.people[m].ph);
     if (partners.length) {
-      partners.forEach((m) => add.push(['ch:' + m, STR.aChWith(nm(tree.people[m]) || STR.noname)]));
+      partners.forEach((m) => add.push(['ch:' + m, STR.aChWith(nm(tree.people[m], tree) || STR.noname)]));
       add.push(['ch:', STR.aChElse]);
     } else {
       add.push(['ch', STR.aCh]);
@@ -47,7 +45,7 @@ export default function ActionPanel({ tree, selectedId, onAction }) {
     manage.push(['rm', STR.del]);
   }
 
-  const name = nm(x) || STR.noname;
+  const name = nm(x, tree) || STR.noname;
   const sub = x.ph ? STR.unkHint : Object.keys(tree.people).length === 1 ? STR.first : years(x);
   return (
     <div id="panel">

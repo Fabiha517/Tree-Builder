@@ -15,14 +15,16 @@ export default function Dialog({ d, close }) {
   const submit = (e) => {
     e.preventDefault();
     const rk = typeof d.req === 'function' ? d.req(v) : d.req;
-    if (rk && !String(v[rk]).trim()) { setErr(rk === 'n' ? STR.needName : STR.pickOne); return; }
+    if (rk && !String(v[rk]).trim()) { setErr(d.reqMsg || (rk === 'n' ? STR.needName : STR.pickOne)); return; }
     close();
     d.cb(Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === 'string' ? x.trim() : x])));
   };
 
+  const dismiss = () => { close(); d.onCancel?.(); };
+
   return (
-    <div className="modal" onMouseDown={(e) => e.target === e.currentTarget && close()}
-         onKeyDown={(e) => e.key === 'Escape' && close()}>
+    <div className="modal" onMouseDown={(e) => e.target === e.currentTarget && dismiss()}
+         onKeyDown={(e) => e.key === 'Escape' && dismiss()}>
       <form className="dlg" onSubmit={submit} role="dialog" aria-modal="true">
         <h2>{d.title}</h2>
         {d.note && <p>{d.note}</p>}
@@ -33,8 +35,8 @@ export default function Dialog({ d, close }) {
         ))}
         {err && <p className="err">{err}</p>}
         <div className="row">
-          <Button type="submit" className="grow">{d.ok}</Button>
-          <Button variant="secondary" className="grow" onClick={close}>{STR.cancel}</Button>
+          <Button type="submit" variant={d.okVariant || 'primary'} className="grow">{d.ok}</Button>
+          <Button variant="secondary" className="grow" onClick={dismiss}>{d.cancel || STR.cancel}</Button>
         </div>
         {d.del && <Button variant="danger" onClick={() => { close(); d.del(); }}>{STR.del}</Button>}
       </form>

@@ -1,12 +1,12 @@
 import STR from '../strings.js';
 import {
-  nm, addParent, addChild, addPartner, addSibling, fillPlaceholder, removePerson, mates,
+  nm, addChild, addPartner, addSibling, mates,
   children, parents, linkParent, linkProblem, connectPartner, connectionsOf, disconnect,
 } from './treeOps.js';
 
 export function personDialog(action, tree, id, mut, say) {
   const x = tree.people[id];
-  const N = nm(x) || STR.noname;
+  const N = nm(x, tree) || STR.noname;
   const og = x.g === 'm' ? 'f' : x.g === 'f' ? 'm' : '';
   const base = [{ k: 'n', l: STR.name, p: STR.namePh }, { k: 'b', l: STR.born, num: 1 }];
   const add = (title, extra, fn, ok = STR.add) => ({
@@ -19,23 +19,16 @@ export function personDialog(action, tree, id, mut, say) {
   }
   switch (action) {
         case 'ed': {
-      const mg = mates(tree, id).map((m) => tree.people[m]).find((p) => p && p.g);
-      const g0 = x.g || (x.ph && mg ? (mg.g === 'm' ? 'f' : 'm') : '');
       return {
         title: STR.edit, ok: STR.save, req: 'n',
         fields: [
           { k: 'n', l: STR.name, v: x.ph ? '' : x.n },
           { k: 'b', l: STR.born, v: x.b, num: 1 },
           { k: 'd', l: STR.died, v: x.d, num: 1 },
-          { k: 'g', l: STR.gender, v: g0, opts: [['', STR.notSet], ['m', STR.man], ['f', STR.woman]] },
         ],
-        cb: (r) => mut((d) => { Object.assign(d.people[id], { n: r.n, b: r.b, d: r.d, g: r.g, ph: 0 }); }),
+        cb: (r) => mut((d) => { Object.assign(d.people[id], { n: r.n, b: r.b, d: r.d, ph: 0 }); }),
       };
     }
-    case 'fa': return add(STR.tFa(N), 0, (d, r) => addParent(d, id, 'm', r.n, r.b));
-    case 'mo': return add(STR.tMo(N), 0, (d, r) => addParent(d, id, 'f', r.n, r.b));
-    case 'asFa': return add(STR.tAsFa, 0, (d, r) => fillPlaceholder(d, id, 'm', r.n, r.b), STR.save);
-    case 'asMo': return add(STR.tAsMo, 0, (d, r) => fillPlaceholder(d, id, 'f', r.n, r.b), STR.save);
         case 'pa': {
       const kids = x.ph ? [] : children(tree, id).filter((c) => {
         const others = parents(tree, c).filter((p) => p !== id);
@@ -53,7 +46,7 @@ export function personDialog(action, tree, id, mut, say) {
           ...(existing.length ? [{ k: 'mode', l: STR.who2, seg: [['new', STR.newPerson], ['old', STR.existingPerson]] }] : []),
           { k: 'n', l: STR.name, p: STR.namePh, ...isNew },
           { k: 'b', l: STR.born, num: 1, ...isNew },
-          ...(kids.length ? [{ k: 'kids', l: STR.alsoParent, checks: kids.map((c) => [c, nm(tree.people[c]) || STR.noname]), ...isNew }] : []),
+          ...(kids.length ? [{ k: 'kids', l: STR.alsoParent, checks: kids.map((c) => [c, nm(tree.people[c], tree) || STR.noname]), ...isNew }] : []),
           ...(existing.length ? [{ k: 'who', l: STR.pickPerson, opts: existing, when: ['mode', 'old'] }] : []),
         ],
         cb: (r) => (r.mode === 'old'
@@ -87,7 +80,7 @@ export function personDialog(action, tree, id, mut, say) {
     case 'dc': {
       const label = { par: STR.lblParent, chi: STR.lblChild, mat: STR.lblPartner };
       const opts = connectionsOf(tree, id).map((c) =>
-        [c.key, label[c.key.slice(0, 3)](nm(tree.people[c.other]) || STR.noname)]);
+        [c.key, label[c.key.slice(0, 3)](nm(tree.people[c.other], tree) || STR.noname)]);
       return {
         title: STR.tDc(N), note: STR.dcNote, ok: STR.disconnect,
         fields: [{ k: 'c', l: STR.which, opts }],

@@ -11,7 +11,7 @@ export default function usePanZoom({ onTap }) {
   const zoomAt = (cx, cy, f) => {
     const r = vpRef.current.getBoundingClientRect(), px = cx - r.left, py = cy - r.top;
     setView((v) => {
-      const k = Math.min(2, Math.max(0.2, v.k * f));
+      const k = Math.min(2, Math.max(0.05, v.k * f));
       return { x: px - ((px - v.x) * k) / v.k, y: py - ((py - v.y) * k) / v.k, k };
     });
   };
@@ -22,11 +22,21 @@ export default function usePanZoom({ onTap }) {
   const fit = (b, pt) => {
     const el = vpRef.current;
     if (!el || !b) return;
-    let k = Math.max(Math.min(1, el.clientWidth / b.w, el.clientHeight / b.h), 0.3);
+    let k = Math.max(0.05, Math.min(1, el.clientWidth / b.w, el.clientHeight / b.h));
     let x = (el.clientWidth - b.w * k) / 2 - b.x0 * k;
     let y = (el.clientHeight - b.h * k) / 2 - b.y0 * k;
     if (pt && k < 0.7) { k = 0.8; x = el.clientWidth / 2 - pt.x * k; y = el.clientHeight / 2 - pt.y * k; }
     setView({ x, y, k });
+  };
+  const focusPoint = (pt, { widthAdjust = 0 } = {}) => {
+    const el = vpRef.current;
+    if (!el || !pt) return;
+    const w = Math.max(200, el.clientWidth + widthAdjust);
+    const h = el.clientHeight;
+    setView((v) => {
+      const k = Math.min(2, Math.max(v.k, Math.min(1.15, Math.max(0.95, v.k * 1.12))));
+      return { x: w / 2 - pt.x * k, y: h / 2 - pt.y * k, k };
+    });
   };
 
   useEffect(() => {
@@ -68,5 +78,5 @@ export default function usePanZoom({ onTap }) {
   };
   handlers.onPointerCancel = handlers.onPointerUp;
 
-  return { vpRef, view, dragging, handlers, zoomBy, fit };
+  return { vpRef, view, dragging, handlers, zoomBy, fit, focusPoint };
 }

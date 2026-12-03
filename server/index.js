@@ -49,10 +49,9 @@ app.post('/api/auth/register', limit, wrap(async (req, res) => {
   const name = String(req.body.name || '').trim().slice(0, 80);
   const email = String(req.body.email || '').trim().toLowerCase().slice(0, 200);
   const pw = String(req.body.password || '');
-  if (!name) return bad(res, 400, 'Please enter your name.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad(res, 400, 'Please enter a valid email address.');
-const weak = weakPassword(pw, email, name);
-   if (weak) return bad(res, 400, weak);
+  const weak = weakPassword(pw, email, name);
+  if (weak) return bad(res, 400, weak);
 
   const hash = await bcrypt.hash(pw, 10);
   try {
@@ -106,8 +105,51 @@ app.get('/api/tree', requireUser, wrap(async (req, res) => {
 app.put('/api/tree', requireUser, wrap(async (req, res) => {
   if (!validTree(req.body.data)) return bad(res, 400, 'Invalid tree.');
   const t = await myTree(req.uid);
-  await pool.query('UPDATE trees SET data=$1::jsonb, updated_at=now() WHERE id=$2 AND owner_id=$3',
-    [JSON.stringify(req.body.data), t.id, req.uid]);
+  const treeName = typeof req.body.data.name === 'string' && req.body.data.name.trim()
+    ? req.body.data.name.trim().slice(0, 120)
+    : t.name;
+  await pool.query('UPDATE trees SET name=$1, data=$2::jsonb, updated_at=now() WHERE id=$3 AND owner_id=$4',
+    [treeName, JSON.stringify(req.body.data), t.id, req.uid]);
+  res.json({ ok: true });
+}));
+
+/* ---------- person photographs (authenticated only) ---------- */
+function detectImageMime(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 12) return '';
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
+  if (buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') return 'image/webp';
+  return '';
+}
+
+app.post(
+  '/api/photos',
+  requireUser,
+  express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '2mb' }),
+  wrap(async (req, res) => {
+    const mime = detectImageMime(req.body);
+    if (!mime) return bad(res, 400, 'Please upload a valid JPEG, PNG, or WebP image.');
+    const { rows } = await pool.query(
+      'INSERT INTO photos(owner_id, mime, bytes) VALUES($1, $2, $3) RETURNING id',
+      [req.uid, mime, req.body]
+    );
+    const id = rows[0].id;
+    res.json({ id, url: `/api/photos/${id}` });
+  })
+);
+
+app.get('/api/photos/:id', requireUser, wrap(async (req, res) => {
+  if (!UUID.test(req.params.id)) return bad(res, 404, 'Photo not found.');
+  const { rows } = await pool.query('SELECT mime, bytes FROM photos WHERE id=$1 AND owner_id=$2', [req.params.id, req.uid]);
+  if (!rows[0]) return bad(res, 404, 'Photo not found.');
+  res.setHeader('Content-Type', rows[0].mime);
+  res.setHeader('Cache-Control', 'private, max-age=3600');
+  res.send(rows[0].bytes);
+}));
+
+app.delete('/api/photos/:id', requireUser, wrap(async (req, res) => {
+  if (!UUID.test(req.params.id)) return bad(res, 404, 'Photo not found.');
+  await pool.query('DELETE FROM photos WHERE id=$1 AND owner_id=$2', [req.params.id, req.uid]);
   res.json({ ok: true });
 }));
 
@@ -118,7 +160,11 @@ if (fs.existsSync(dist)) {
   app.get('*', (req, res) => res.sendFile(path.join(dist, 'index.html')));
 }
 
-app.use((err, req, res, next) => { console.error(err); bad(res, 500, 'Something went wrong on the server.'); });
+app.use((err, req, res, next) => {
+  if (err && (err.status === 413 || err.type === 'entity.too.large')) return bad(res, 413, 'Image is too large (max 2 MB).');
+  console.error(err);
+  bad(res, 500, 'Something went wrong on the server.');
+});
 
 init()
   .then(() => app.listen(process.env.PORT || 4000, () => console.log('Server running on http://localhost:' + (process.env.PORT || 4000))))

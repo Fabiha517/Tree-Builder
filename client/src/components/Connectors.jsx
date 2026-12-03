@@ -31,6 +31,60 @@ function junctions(segs) {
   });
 }
 
+const PARTNER_OFFSET = 3;
+
+// Always draws two parallel lines between partner cards regardless of relative position or distance.
+function partnerPath(a, b, pos, top) {
+  const D = PARTNER_OFFSET;
+  const x1 = pos[a] + CW / 2, x2 = pos[b] - CW / 2;
+  const y1 = top[a] + CH / 2, y2 = top[b] + CH / 2;
+
+  // Same row with horizontal gap
+  if (Math.abs(y1 - y2) < 2 && x2 > x1) {
+    return `M${x1} ${y1 - D}H${x2}M${x1} ${y1 + D}H${x2}`;
+  }
+
+  // Enough horizontal gap for a stepped H-V-H connector
+  if (x2 - x1 >= 16) {
+    const m = (x1 + x2) / 2;
+    const s = y2 > y1 ? 1 : -1;
+    return `M${x1} ${y1 - D}H${m + s * D}V${y2 - D}H${x2}M${x1} ${y1 + D}H${m - s * D}V${y2 + D}H${x2}`;
+  }
+
+  const up = top[a] < top[b];
+  const ya = up ? top[a] + CH : top[a];
+  const yb = up ? top[b] : top[b] + CH;
+  const clear = up ? yb - ya : ya - yb;
+
+  // Vertical clearance between facing top/bottom edges: V-H-V connector
+  if (clear >= 2 * D + 2) {
+    if (Math.abs(pos[b] - pos[a]) < 0.5) {
+      return `M${pos[a] - D} ${ya}V${yb}M${pos[a] + D} ${ya}V${yb}`;
+    }
+    const m = (ya + yb) / 2;
+    const v = up ? 1 : -1;
+    return `M${pos[a] - D} ${ya}V${m + v * D}H${pos[b] - D}V${yb}M${pos[a] + D} ${ya}V${m - v * D}H${pos[b] + D}V${yb}`;
+  }
+
+  // Narrow horizontal gap (8..15px) without vertical clearance: H-V-H still fits cleanly
+  if (x2 - x1 >= 2 * D + 2) {
+    const m = (x1 + x2) / 2;
+    const s = y2 >= y1 ? 1 : -1;
+    return `M${x1} ${y1 - D}H${m + s * D}V${y2 - D}H${x2}M${x1} ${y1 + D}H${m - s * D}V${y2 + D}H${x2}`;
+  }
+
+  // Cards overlap or nearly touch in both axes: route cleanly outside both cards
+  if (pos[b] - pos[a] >= CW / 2 + D + 2) {
+    const yTop = Math.min(top[a], top[b]) - 14;
+    return `M${pos[a] - D} ${top[a]}V${yTop - D}H${pos[b] + D}V${top[b]}M${pos[a] + D} ${top[a]}V${yTop + D}H${pos[b] - D}V${top[b]}`;
+  }
+
+  const ax = pos[a] - CW / 2, bxR = pos[b] + CW / 2;
+  const xLeft = ax - 14, xRight = bxR + 14, yTop = Math.min(top[a], top[b]) - 14;
+  return `M${ax} ${y1 + D}H${xLeft - D}V${yTop - D}H${xRight + D}V${y2 + D}H${bxR}`
+    + `M${ax} ${y1 - D}H${xLeft + D}V${yTop + D}H${xRight - D}V${y2 - D}H${bxR}`;
+}
+
 // All the line geometry: SVG path strings plus the junction dots. Used by the screen and by the PDF.
 export function connectorShapes(tree, pos, top) {
   const gs = groupByParents(tree).sort((a, b) => mean(a.cs.map((c) => pos[c])) - mean(b.cs.map((c) => pos[c])));
@@ -64,13 +118,7 @@ export function connectorShapes(tree, pos, top) {
   tree.pt.forEach((l) => {
     if (pos[l[0]] == null || pos[l[1]] == null) return;
     const [a, b] = pos[l[0]] <= pos[l[1]] ? l : [l[1], l[0]];
-    const x1 = pos[a] + CW / 2, x2 = pos[b] - CW / 2, y1 = top[a] + CH / 2, y2 = top[b] + CH / 2;
-    if (Math.abs(y1 - y2) < 2 && x2 > x1) paths.push(`M${x1} ${y1 - 3}H${x2}M${x1} ${y1 + 3}H${x2}`);       // same height: double line
-    else if (x2 - x1 >= 16) { const m = (x1 + x2) / 2; paths.push(`M${x1} ${y1}H${m}V${y2}H${x2}`); }          // different heights: joints
-    else {                                                                                                     // too close sideways: go over or under
-      const up = top[a] < top[b], ya = up ? top[a] + CH : top[a], yb = up ? top[b] : top[b] + CH, m = (ya + yb) / 2;
-      paths.push(`M${pos[a]} ${ya}V${m}H${pos[b]}V${yb}`);
-    }
+    paths.push(partnerPath(a, b, pos, top));
   });
 
   G.forEach((g) => {

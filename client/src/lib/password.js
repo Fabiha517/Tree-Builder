@@ -24,12 +24,24 @@ function personal(pw, email = '', name = '') {
 }
 
 export function checkPassword(pw, { email, name } = {}) {
+  const hasUpper = /[A-Z]/.test(pw);
+  const hasLower = /[a-z]/.test(pw);
   const hasL = /\p{L}/u.test(pw), hasN = /\p{N}/u.test(pw);
   const len = pw.length >= 8;
+  const maxLen = pw.length <= 200;
   const mix = (hasL && hasN) || (hasL && pw.length >= 14);
   const easy = pw.length > 0 && guessable(pw);
   const own = pw.length > 0 && personal(pw, email, name);
-  const ok = len && mix && !easy && !own;
+  const ok = len && maxLen && hasUpper && hasLower && mix && !easy && !own;
+
+  let error = '';
+  if (!len) error = STR.pwLen;
+  else if (!maxLen) error = STR.pwMax;
+  else if (!hasUpper) error = STR.pwUpper;
+  else if (!hasLower) error = STR.pwLower;
+  else if (!mix) error = STR.pwMix;
+  else if (easy) error = STR.pwEasy;
+  else if (own) error = STR.pwOwn;
 
   let score = 0;
   if (pw.length >= 8) score++;
@@ -41,12 +53,13 @@ export function checkPassword(pw, { email, name } = {}) {
   if (!pw) score = 0;
 
   return {
-    ok, score, own,
+    ok, score, own, error,
     label: ['', STR.pwWeak, STR.pwFair, STR.pwGood, STR.pwStrong][score],
     rules: [
       { ok: len, text: STR.pwR1 },
-      { ok: mix, text: STR.pwR2 },
-      { ok: pw.length > 0 && !easy && !own, text: STR.pwR3 },
+      { ok: hasUpper && hasLower, text: STR.pwR2 },
+      { ok: mix, text: STR.pwR3 },
+      { ok: pw.length > 0 && !easy && !own, text: STR.pwR4 },
     ],
   };
 }

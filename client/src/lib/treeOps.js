@@ -5,10 +5,20 @@ export const empty = () => ({ people: {}, par: [], pt: [] });
 export const parents = (d, id) => d.par.filter((l) => l[1] === id).map((l) => l[0]);
 export const children = (d, id) => d.par.filter((l) => l[0] === id).map((l) => l[1]);
 export const mates = (d, id) => d.pt.filter((l) => l.includes(id)).map((l) => (l[0] === id ? l[1] : l[0]));
-export const nm = (p) => (p.ph ? STR.unk : p.n);
+export function nm(p, d) {
+  if (!p) return '';
+  if (!p.ph) return p.n;
+  if (d) {
+    const c = children(d, p.id).map((cid) => d.people[cid]).find((cp) => cp && !cp.ph && cp.n);
+    if (c) {
+      if (p.g === 'f') return STR.motherOf(c.n);
+      if (p.g === 'm') return STR.fatherOf(c.n);
+    }
+  }
+  return STR.unk;
+}
 export const years = (p) =>
   p.b && p.d ? `${p.b} – ${p.d}` : p.b ? STR.yb(p.b) : p.d ? STR.yd(p.d) : '';
-export const hasPlaceholderParent = (d, id) => parents(d, id).some((a) => d.people[a] && d.people[a].ph);
 
 export function newPerson(d, o) {
   const id = 'p' + Math.random().toString(36).slice(2, 9);
@@ -16,33 +26,37 @@ export function newPerson(d, o) {
   return id;
 }
 
-export function addParent(d, id, g, n, b) {
-  const a = newPerson(d, { n, b, g });
-  const existing = parents(d, id);
-  d.par.push([a, id]);
-  if (!existing.length) {
-    // a child always has two parents: the other one starts as "Unknown parent"
-    const o = newPerson(d, { ph: 1, g: g === 'm' ? 'f' : 'm' });
-    d.par.push([o, id]);
-    d.pt.push([a, o]);
+// Generates missing Mother/Father placeholder parent cards for a person without duplicating existing parents.
+export function addParents(d, id) {
+  if (!d.people[id]) return id;
+  const existing = parents(d, id).filter((a) => d.people[a]);
+  if (existing.length >= 2) return id;
+
+  if (existing.length === 0) {
+    const m = newPerson(d, { ph: 1, g: 'f' });
+    const f = newPerson(d, { ph: 1, g: 'm' });
+    d.par.push([m, id], [f, id]);
+    d.pt.push([m, f]);
+    return id;
   }
-  existing.forEach((o) => {
-    if (!d.pt.some((l) => l.includes(a) && l.includes(o))) d.pt.push([o, a]);
-    d.par
-      .filter((l) => l[0] === o && l[1] !== id && parents(d, l[1]).length === 1)
-      .forEach((l) => d.par.push([a, l[1]]));
-  });
-  return a;
+
+  const o = existing[0];
+  const og = d.people[o].g;
+  const missingG = og === 'f' ? 'm' : og === 'm' ? 'f' : '';
+  const p = newPerson(d, { ph: 1, g: missingG });
+  d.par.push([p, id]);
+  if (!d.pt.some((l) => l.includes(p) && l.includes(o))) d.pt.push([o, p]);
+  return id;
 }
 
 export function addSibling(d, id, n, b) {
   let ps = parents(d, id);
   if (!ps.length) {
-    const f = newPerson(d, { ph: 1, g: 'm' });
     const m = newPerson(d, { ph: 1, g: 'f' });
-    d.par.push([f, id], [m, id]);
-    d.pt.push([f, m]);
-    ps = [f, m];
+    const f = newPerson(d, { ph: 1, g: 'm' });
+    d.par.push([m, id], [f, id]);
+    d.pt.push([m, f]);
+    ps = [m, f];
   }
   const c = newPerson(d, { n, b });
   ps.forEach((a) => d.par.push([a, c]));
@@ -78,14 +92,6 @@ export function addPartner(d, id, n, b, g, kids = []) {
   }
   dropOrphanPlaceholders(d);
   return a;
-}
-
-
-
-// turns an "Unknown parent" card into a real named father or mother
-export function fillPlaceholder(d, id, g, n, b) {
-  Object.assign(d.people[id], { n, b, g, ph: 0 });
-  return id;
 }
 
 export function removePerson(d, id) {

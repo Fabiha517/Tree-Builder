@@ -3,13 +3,12 @@ import Button from '../components/Button.jsx';
 import Field from '../components/Field.jsx';
 import Icon from '../components/Icon.jsx';
 import AuthArt from '../components/AuthArt.jsx';
-import PasswordMeter from '../components/PasswordMeter.jsx';
 import { checkPassword } from '../lib/password.js';
 import STR from '../strings.js';
 
 export default function AuthScreen({ auth, initialMode = 'register', onBack, onDone }) {
   const [mode, setMode] = useState(initialMode);
-  const [f, setF] = useState({ name: '', email: '', password: '' });
+  const [f, setF] = useState({ email: '', password: '' });
   const [show, setShow] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -18,13 +17,15 @@ export default function AuthScreen({ auth, initialMode = 'register', onBack, onD
 
   const submit = async (e) => {
     e.preventDefault();
+    const email = f.email.trim().toLowerCase();
     if (reg) {
-      const c = checkPassword(f.password, { email: f.email, name: f.name });
-      if (!c.ok) { setErr(c.own ? STR.pwOwn : STR.pwErr); return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setErr(STR.badEmail); return; }
+      const c = checkPassword(f.password, { email });
+      if (!c.ok) { setErr(c.error || STR.pwErr); return; }
     }
     setErr(''); setBusy(true);
     try {
-      await (reg ? auth.register(f) : auth.login(f));
+      await (reg ? auth.register({ email: f.email, password: f.password }) : auth.login({ email: f.email, password: f.password }));
       onDone(mode);
     } catch (x) { setErr(x.message); setBusy(false); }
   };
@@ -47,11 +48,9 @@ export default function AuthScreen({ auth, initialMode = 'register', onBack, onD
             <h1>{reg ? STR.signUpT : STR.logInT}</h1>
             <p>{reg ? STR.signUpS : STR.logInS}</p>
           </div>
-          {reg && <Field label={STR.yourName} value={f.name} onChange={set('name')} autoFocus autoComplete="name" />}
-          <Field label={STR.email} type="email" value={f.email} onChange={set('email')} autoFocus={!reg} autoComplete="email" />
+          <Field label={STR.email} type="email" value={f.email} onChange={set('email')} autoFocus autoComplete="email" />
           <Field label={STR.password} type={show ? 'text' : 'password'} value={f.password} onChange={set('password')}
                  placeholder={reg ? STR.pwHint : ''} autoComplete={reg ? 'new-password' : 'current-password'} />
-          {reg && <PasswordMeter password={f.password} email={f.email} name={f.name} />}
           <label className="chk">
             <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />
             {STR.showPw}

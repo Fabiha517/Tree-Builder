@@ -11,10 +11,11 @@ export async function init() {
     CREATE TABLE IF NOT EXISTS users (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       email text UNIQUE NOT NULL,
-      name text NOT NULL,
+      name text NOT NULL DEFAULT '',
       password_hash text NOT NULL,
       created_at timestamptz NOT NULL DEFAULT now()
     );
+    ALTER TABLE users ALTER COLUMN name SET DEFAULT '';
     CREATE TABLE IF NOT EXISTS trees (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -24,5 +25,13 @@ export async function init() {
       updated_at timestamptz NOT NULL DEFAULT now()
     );
     CREATE INDEX IF NOT EXISTS trees_owner_idx ON trees(owner_id);
+    CREATE TABLE IF NOT EXISTS photos (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      mime text NOT NULL,
+      bytes bytea NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS photos_owner_idx ON photos(owner_id);
   `);
 }

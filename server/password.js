@@ -19,11 +19,13 @@ function guessable(pw) {
 export function weakPassword(pw, email = '', name = '') {
   if (pw.length < 8) return 'Password must be at least 8 characters.';
   if (pw.length > 200) return 'Password is too long.';
-  if (guessable(pw)) return 'That password is too easy to guess. Choose something longer and less predictable.';
+  if (!/[A-Z]/.test(pw)) return 'Password must include at least one uppercase letter (A–Z).';
+  if (!/[a-z]/.test(pw)) return 'Password must include at least one lowercase letter (a–z).';
   const hasL = /\p{L}/u.test(pw), hasN = /\p{N}/u.test(pw);
-  if (!((hasL && hasN) || (hasL && pw.length >= 14))) return 'Use at least one letter and one number.';
+  if (!((hasL && hasN) || (hasL && pw.length >= 14))) return 'Password must include at least one number, or be at least 14 characters.';
+  if (guessable(pw)) return 'That password is too easy to guess. Choose something longer and less predictable.';
   const s = pw.toLowerCase();
   const bits = [String(email).split('@')[0], ...String(name).split(/\s+/)].map((x) => x.toLowerCase()).filter((x) => x.length >= 4);
-  if (bits.some((b) => s.includes(b))) return 'Your password shouldn’t contain your name or email.';
+  if (bits.some((b) => s.includes(b))) return 'Your password shouldn’t contain your email.';
   return '';
 }

@@ -18,3 +18,15 @@ export const logout = () => req('POST', '/api/auth/logout');
 
 export const getTree = () => req('GET', '/api/tree');
 export const saveTree = (data, keepalive) => req('PUT', '/api/tree', { data }, keepalive);
+
+export async function uploadPhoto(blob) {
+  const r = await fetch('/api/photos', {
+    method: 'POST',
+    headers: { 'Content-Type': blob.type || 'image/jpeg' },
+    body: blob,
+  });
+  let j = null;
+  try { j = await r.json(); } catch { /* no body */ }
+  if (!r.ok) { const e = new Error((j && j.error) || 'Could not upload photo.'); e.status = r.status; throw e; }
+  return j;
+}
