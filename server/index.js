@@ -21,6 +21,9 @@ const app = express();
 app.use(express.json({ limit: '5mb' }));
 app.use(cookieParser());
 app.set('trust proxy', 1);
+app.get('/healthz', (req, res) => {
+  res.status(200).send('OK');
+});
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);   // async errors in Express 4
 const bad = (res, code, error) => res.status(code).json({ error });
 
