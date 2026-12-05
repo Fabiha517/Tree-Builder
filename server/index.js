@@ -166,6 +166,15 @@ app.use((err, req, res, next) => {
   bad(res, 500, 'Something went wrong on the server.');
 });
 
+const PORT = process.env.PORT || 4000;
+
 init()
-  .then(() => app.listen(process.env.PORT || 4000, () => console.log('Server running on http://localhost:' + (process.env.PORT || 4000))))
-  .catch((e) => { console.error('Database error:', e.message); process.exit(1); });
+  .then(() => {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  })
+  .catch((e) => {
+    console.error('Database error:', e.message);
+    process.exit(1);
+  });
